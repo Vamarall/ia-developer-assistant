@@ -10,6 +10,13 @@ import { UsersModule } from './modules/users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
+// The users endpoints have no authentication yet, so they are only mounted
+// in development and test. Anywhere else (production, or NODE_ENV unset)
+// the routes do not exist.
+const isDevOrTest = ['development', 'test'].includes(
+  process.env.NODE_ENV ?? '',
+);
+
 @Module({
   imports: [
     ObserveModule.forRoot({
@@ -17,15 +24,15 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: process.env.OBSERVE_APP_SECRET ?? 'YOUR_APP_SECRET',
       serviceId: 'backend',
     }),
-     ConfigModule.forRoot({
+    ConfigModule.forRoot({
       isGlobal: true,
     }),
-     TypeOrmModule.forRootAsync({
+    TypeOrmModule.forRootAsync({
       inject: [ConfigService],
       useFactory: databaseConfig,
     }),
-     HealthModule,
-     UsersModule,
+    HealthModule,
+    ...(isDevOrTest ? [UsersModule] : []),
   ],
   controllers: [AppController],
   providers: [AppService],
