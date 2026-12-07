@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { QueryFailedError, Repository } from 'typeorm';
 import { User } from '../entities/user.entity.js';
+import { DuplicateUserEmailError } from '../errors/duplicate-user-email.error.js';
 
 export type CreateUserData = Pick<User, 'name' | 'email'>;
 export type UpdateUserData = Partial<CreateUserData>;
@@ -15,18 +16,6 @@ export interface FindAllUsersOptions {
 export interface FindAllUsersResult {
   users: User[];
   total: number;
-}
-
-/**
- * Thrown when the database rejects a write because the e-mail is already
- * taken (unique constraint). It carries no HTTP meaning: services decide how
- * to expose it.
- */
-export class DuplicateUserEmailError extends Error {
-  constructor() {
-    super('A user with this e-mail already exists.');
-    this.name = 'DuplicateUserEmailError';
-  }
 }
 
 const PG_UNIQUE_VIOLATION = '23505';

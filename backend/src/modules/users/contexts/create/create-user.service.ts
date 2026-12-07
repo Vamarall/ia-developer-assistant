@@ -1,9 +1,7 @@
 import { ConflictException, Injectable } from '@nestjs/common';
 import { User } from '../../entities/user.entity.js';
-import {
-  DuplicateUserEmailError,
-  UserRepository,
-} from '../../repositories/user.repository.js';
+import { UserRepository } from '../../repositories/user.repository.js';
+import { DuplicateUserEmailError } from '../../errors/duplicate-user-email.error.js';
 import { CreateUserDto } from './create-user.dto.js';
 
 @Injectable()

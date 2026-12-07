@@ -5,10 +5,10 @@ import {
 } from '@nestjs/common';
 import { User } from '../../entities/user.entity.js';
 import {
-  DuplicateUserEmailError,
   UpdateUserData,
   UserRepository,
 } from '../../repositories/user.repository.js';
+import { DuplicateUserEmailError } from '../../errors/duplicate-user-email.error.js';
 import { UpdateUserDto } from './update-user.dto.js';
 
 @Injectable()

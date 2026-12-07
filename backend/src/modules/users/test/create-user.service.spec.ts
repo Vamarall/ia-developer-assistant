@@ -1,6 +1,6 @@
 import { ConflictException } from '@nestjs/common';
 import { CreateUserService } from '../contexts/create/create-user.service.js';
-import { DuplicateUserEmailError } from '../repositories/user.repository.js';
+import { DuplicateUserEmailError } from '../errors/duplicate-user-email.error.js';
 import {
   asUserRepository,
   buildUser,

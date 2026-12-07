@@ -1,6 +1,6 @@
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { UpdateUserService } from '../contexts/update/update-user.service.js';
-import { DuplicateUserEmailError } from '../repositories/user.repository.js';
+import { DuplicateUserEmailError } from '../errors/duplicate-user-email.error.js';
 import {
   asUserRepository,
   buildUser,
