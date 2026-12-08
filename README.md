@@ -42,6 +42,13 @@ O backend fica em [`backend/`](backend/). Os comandos abaixo são executados den
    | `NODE_ENV` | Ambiente de execução, por exemplo `development`. |
    | `DB_HOST`, `DB_PORT` | Endereço do PostgreSQL, por exemplo `localhost` e `5432`. |
    | `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` | Credenciais e nome do banco. O Docker Compose usa os mesmos valores para criar o banco. |
+   | `JWT_ACCESS_SECRET` | Chave HS256 dos access tokens, com pelo menos 32 bytes. Gere com `openssl rand -base64 32`. Obrigatória. |
+   | `JWT_ACCESS_TTL_SECONDS` | Validade do access token em segundos. O padrão é `900` (15 min). |
+   | `REFRESH_TOKEN_TTL_SECONDS` | Validade do refresh token em segundos, renovada a cada refresh. O padrão é `604800` (7 dias). |
+   | `AUTH_RATE_LIMIT` | Requisições de login, refresh e logout por IP por minuto. O padrão é `10`. |
+   | `TRUST_PROXY_HOPS` | Quantidade de proxies ou load balancers na frente da API. O padrão é `0` (clientes conectam direto). Atrás de um proxy, sem esse valor, todos os clientes compartilham o mesmo limite. |
+
+   As variáveis são validadas na inicialização: se faltar uma obrigatória ou se o segredo for curto, a API não sobe.
 
 3. **Suba o PostgreSQL.** O [`docker-compose.yml`](backend/docker-compose.yml) inicia um PostgreSQL 17 acessível apenas em `127.0.0.1`, com os dados em um volume persistente.
 
@@ -68,6 +75,24 @@ Com a API no ar, a documentação Swagger fica em `http://localhost:3000/docs`.
 | Método | Rota | Descrição |
 | --- | --- | --- |
 | `GET` | `/health` | Indica se a API está respondendo. Retorna `status`, `timestamp` (ISO 8601) e `uptime` do processo em segundos. Ainda não verifica o banco de dados. |
+| `POST` | `/auth/login` | Recebe `email` e `password` e retorna `accessToken`, `refreshToken`, `tokenType` e `expiresIn`. Credenciais inválidas retornam `401`, sem indicar se o e-mail existe. |
+| `POST` | `/auth/refresh` | Troca um `refreshToken` por um novo par. Cada refresh token funciona uma única vez. |
+| `POST` | `/auth/logout` | Revoga a sessão do `refreshToken`, desde que seja o token atual dela, e retorna `204` em todos os casos, inclusive para tokens desconhecidos ou desatualizados. |
+| `GET` | `/auth/me` | Retorna o `id` do usuário autenticado. Exige `Authorization: Bearer <accessToken>`. |
+| `POST` | `/users` | Cadastro público: `name`, `email` e `password` (8 a 128 caracteres). Somente em `development` e `test`. |
+| `GET`, `PATCH`, `DELETE` | `/users`, `/users/{id}` | Exigem access token. Somente em `development` e `test`, porque ainda não há regras de autorização. |
+
+### Autenticação
+
+Toda rota exige um access token, exceto as marcadas com `@Public()` (`/health`, login, refresh, logout e cadastro). O guard global responde `401` com `WWW-Authenticate: Bearer` quando o token falta, é inválido ou expirou.
+
+- **Access token.** JWT HS256 com apenas o `sub` (id do usuário), `iat` e `exp`. O guard verifica a assinatura e a validade sem consultar o banco. Por isso, **depois do logout, um access token já emitido continua válido até expirar**. A validade curta limita essa janela.
+- **Refresh token.** String opaca no formato `<sessionId>.<segredo>`. O banco guarda apenas o SHA-256 do segredo, na tabela `auth_sessions`, uma linha por login.
+- **Rotação.** O refresh troca o hash com um único `UPDATE` condicional. Se duas requisições usam o mesmo token, só uma vence.
+- **Reuso.** Um token já trocado revoga a sessão inteira, inclusive o token mais novo: quem o roubou e o dono legítimo precisam fazer login de novo.
+- **Senhas.** Armazenadas com Argon2id pelo módulo `users`, que expõe ao `auth` apenas `UserCredentialsService.verifyCredentials()`. O hash nunca sai do módulo.
+- **Logout.** Exige o refresh token atual da sessão. Saber apenas o id da sessão, por exemplo de um log ou de um token antigo, não basta para encerrá-la.
+- **Força bruta.** Login, refresh e logout são limitados por IP, com armazenamento em memória por instância. Atrás de um proxy, configure `TRUST_PROXY_HOPS` com o número exato de saltos. Não use "confiar em todos": o cliente poderia forjar o `X-Forwarded-For` e escolher o próprio IP.
 
 ### Banco de dados e migrations
 
@@ -81,7 +106,7 @@ A persistência usa PostgreSQL com TypeORM. A conexão da aplicação é configu
 | `npm run migration:revert` | Desfaz a última migration aplicada. |
 | `npm run migration:show` | Lista as migrations e indica quais já foram aplicadas. |
 
-A tabela `users` é a primeira entidade: `id` (UUID), `name` (até 150 caracteres), `email` (até 255 caracteres, único), `created_at` e `updated_at`.
+A tabela `users` guarda `id` (UUID), `name` (até 150 caracteres), `email` (até 255 caracteres, único), `password_hash` (Argon2id, nulo para usuários criados antes das senhas), `created_at` e `updated_at`. A tabela `auth_sessions` guarda as sessões de login: `user_id` (com `ON DELETE CASCADE`), o hash do refresh token, `expires_at`, `revoked_at` e `last_used_at`.
 
 ### Estrutura
 
@@ -92,8 +117,9 @@ backend/src/
 ├── config/            # Configuração da conexão com o banco
 ├── database/          # Data source da CLI e migrations
 ├── modules/
+│   ├── auth/          # Login, refresh, logout, guard global e sessões
 │   ├── health/        # GET /health
-│   └── users/         # Entidade User
+│   └── users/         # CRUD de usuários e contrato público de credenciais
 ├── app.module.ts      # Módulo raiz
 └── main.ts            # Bootstrap, ValidationPipe global e Swagger
 ```

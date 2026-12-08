@@ -8,6 +8,8 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiTags,
@@ -15,6 +17,8 @@ import {
 import { DeleteUserService } from './delete-user.service.js';
 
 @ApiTags('users')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: 'Missing, invalid or expired token.' })
 @Controller('users')
 export class DeleteUserController {
   constructor(private readonly deleteUserService: DeleteUserService) {}

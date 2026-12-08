@@ -1,6 +1,8 @@
 import { Controller, Get, Param } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
@@ -10,6 +12,8 @@ import { GetUserDto } from './get-user.dto.js';
 import { GetUserService } from './get-user.service.js';
 
 @ApiTags('users')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: 'Missing, invalid or expired token.' })
 @Controller('users')
 export class GetUserController {
   constructor(private readonly getUserService: GetUserService) {}

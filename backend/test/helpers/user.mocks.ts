@@ -5,7 +5,13 @@ import { UserRepository } from '../../src/modules/users/repositories/user.reposi
 export type UserRepositoryMock = Mocked<
   Pick<
     UserRepository,
-    'create' | 'findById' | 'findByEmail' | 'findAll' | 'update' | 'delete'
+    | 'create'
+    | 'findById'
+    | 'findByEmail'
+    | 'findCredentialsByEmail'
+    | 'findAll'
+    | 'update'
+    | 'delete'
   >
 >;
 
@@ -14,6 +20,7 @@ export function createUserRepositoryMock(): UserRepositoryMock {
     create: vi.fn(),
     findById: vi.fn(),
     findByEmail: vi.fn(),
+    findCredentialsByEmail: vi.fn(),
     findAll: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
