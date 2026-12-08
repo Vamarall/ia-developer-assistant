@@ -4,8 +4,16 @@ import { QueryFailedError, Repository } from 'typeorm';
 import { User } from '../entities/user.entity.js';
 import { DuplicateUserEmailError } from '../errors/duplicate-user-email.error.js';
 
-export type CreateUserData = Pick<User, 'name' | 'email'>;
-export type UpdateUserData = Partial<CreateUserData>;
+export type CreateUserData = Pick<User, 'name' | 'email'> & {
+  passwordHash: string;
+};
+// Profile fields only: the password hash is never changed through update().
+export type UpdateUserData = Partial<Pick<User, 'name' | 'email'>>;
+
+export interface UserCredentials {
+  id: string;
+  passwordHash: string | null;
+}
 
 export interface FindAllUsersOptions {
   skip: number;
@@ -36,11 +44,16 @@ export class UserRepository {
   }
 
   async create(data: CreateUserData): Promise<User> {
+    let user: User;
     try {
-      return await this.repository.save(this.repository.create(data));
+      user = await this.repository.save(this.repository.create(data));
     } catch (error) {
       throw this.translateError(error);
     }
+    // save() returns the object it was given, hash included: drop it so the
+    // caller (and the HTTP response) only ever sees the public fields.
+    delete user.passwordHash;
+    return user;
   }
 
   findById(id: string): Promise<User | null> {
@@ -49,6 +62,22 @@ export class UserRepository {
 
   findByEmail(email: string): Promise<User | null> {
     return this.repository.findOneBy({ email });
+  }
+
+  /**
+   * The only read that includes the password hash. Used by the public
+   * credentials contract; nothing outside the users module calls it.
+   */
+  async findCredentialsByEmail(email: string): Promise<UserCredentials | null> {
+    const user = await this.repository
+      .createQueryBuilder('user')
+      .select('user.id')
+      .addSelect('user.passwordHash')
+      .where('user.email = :email', { email })
+      .getOne();
+    return user
+      ? { id: user.id, passwordHash: user.passwordHash ?? null }
+      : null;
   }
 
   async findAll({

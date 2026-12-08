@@ -17,6 +17,21 @@ export class User {
   @Column({ length: 255, unique: true })
   email: string;
 
+  /**
+   * Argon2id hash (PHC string). `select: false` keeps it out of every query
+   * unless a repository method asks for it explicitly, so it cannot leak into
+   * a response or a log by accident. Nullable because users created before
+   * passwords existed have none (and therefore cannot sign in).
+   */
+  @Column({
+    name: 'password_hash',
+    type: 'varchar',
+    length: 255,
+    nullable: true,
+    select: false,
+  })
+  passwordHash?: string | null;
+
   @CreateDateColumn({ name: 'created_at' })
   createdAt: Date;
 

@@ -1,9 +1,17 @@
 import { Controller, Get, Query } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { ListUsersDto } from './list-users.dto.js';
 import { ListUsersResult, ListUsersService } from './list-users.service.js';
 
 @ApiTags('users')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: 'Missing, invalid or expired token.' })
 @Controller('users')
 export class ListUsersController {
   constructor(private readonly listUsersService: ListUsersService) {}

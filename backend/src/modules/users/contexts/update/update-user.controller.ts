@@ -1,6 +1,8 @@
 import { Body, Controller, Param, ParseUUIDPipe, Patch } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiUnauthorizedResponse,
   ApiConflictResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
@@ -11,6 +13,8 @@ import { UpdateUserDto } from './update-user.dto.js';
 import { UpdateUserService } from './update-user.service.js';
 
 @ApiTags('users')
+@ApiBearerAuth()
+@ApiUnauthorizedResponse({ description: 'Missing, invalid or expired token.' })
 @Controller('users')
 export class UpdateUserController {
   constructor(private readonly updateUserService: UpdateUserService) {}
