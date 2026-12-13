@@ -7,6 +7,7 @@ export type ProjectRepositoryMock = Mocked<
     ProjectRepository,
     | 'create'
     | 'findByIdForOwner'
+    | 'existsForOwner'
     | 'findAllByOwner'
     | 'updateForOwner'
     | 'deleteForOwner'
@@ -17,6 +18,7 @@ export function createProjectRepositoryMock(): ProjectRepositoryMock {
   return {
     create: vi.fn(),
     findByIdForOwner: vi.fn(),
+    existsForOwner: vi.fn(),
     findAllByOwner: vi.fn(),
     updateForOwner: vi.fn(),
     deleteForOwner: vi.fn(),

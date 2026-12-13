@@ -9,6 +9,7 @@ import { databaseConfig } from './config/database.config.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { ProjectsModule } from './modules/projects/projects.module.js';
+import { DocumentsModule } from './modules/documents/documents.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { RequestLoggerMiddleware } from './common/http/request-logger.middleware.js';
 
@@ -41,6 +42,8 @@ const isDevOrTest = ['development', 'test'].includes(
     AuthModule,
     // Mounted everywhere: unlike users, every route enforces ownership.
     ProjectsModule,
+    // Mounted everywhere: every route checks project ownership.
+    DocumentsModule,
     ...(isDevOrTest ? [UsersModule] : []),
   ],
   controllers: [AppController],
