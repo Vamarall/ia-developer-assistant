@@ -8,6 +8,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 import { databaseConfig } from './config/database.config.js';
 import { UsersModule } from './modules/users/users.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
+import { ProjectsModule } from './modules/projects/projects.module.js';
 import { validateEnv } from './config/env.validation.js';
 import { RequestLoggerMiddleware } from './common/http/request-logger.middleware.js';
 
@@ -38,6 +39,8 @@ const isDevOrTest = ['development', 'test'].includes(
     }),
     HealthModule,
     AuthModule,
+    // Mounted everywhere: unlike users, every route enforces ownership.
+    ProjectsModule,
     ...(isDevOrTest ? [UsersModule] : []),
   ],
   controllers: [AppController],
