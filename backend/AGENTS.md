@@ -31,6 +31,10 @@ In this project, `src/main.ts` creates the app and listens on `PORT` (3000 by de
 
 When a task says how to test, follow it. When it says nothing, cover the behaviour you change with focused tests rather than adding broad e2e suites.
 
+## Database schema documentation
+
+Any change to a migration or to a TypeORM entity's columns, relations, indexes or constraints must also update [`docs/database/schema.dbml`](../docs/database/schema.dbml) and the Mermaid ER diagram in the **Database Architecture** section of the root [`README.md`](../README.md), in the same change. The rules are in the root [`AGENTS.md`](../AGENTS.md#database-schema-documentation).
+
 ## Production data: NestJS Observe
 
 This app reports its traces, errors, logs and metrics to [NestJS Observe](https://observe.nestjs.com) through `ObserveModule` in `src/app.module.ts`. Its key pair comes from `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in `.env`, which `npx @nestjs/observe link` writes.
