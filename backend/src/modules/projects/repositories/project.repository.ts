@@ -55,6 +55,11 @@ export class ProjectRepository {
     return this.repository.findOneBy({ id, ownerId });
   }
 
+  /** Ownership check without loading the row (SELECT 1 ... LIMIT 1). */
+  existsForOwner(id: string, ownerId: string): Promise<boolean> {
+    return this.repository.existsBy({ id, ownerId });
+  }
+
   async findAllByOwner({
     ownerId,
     skip,
